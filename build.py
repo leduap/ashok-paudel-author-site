@@ -1252,12 +1252,19 @@ def person_node(site):
     person = {"@type": "Person", "name": site["name"]}
     if site["url"]:
         person["@id"] = person_id(site)
-        # The person's url is the site origin, without a trailing slash.
-        person["url"] = site["url"]
+        # The canonical home page, with the trailing slash every other address uses.
+        person["url"] = site["url"] + "/"
     if site["credentials"]:
         person["honorificSuffix"] = site["credentials"]
-    if site.get("person_description"):
-        person["description"] = site["person_description"]
+        # CPA and MBA are already printed on the site. Do not invent an issuer.
+        named = [part.strip() for part in site["credentials"].split(",") if part.strip()]
+        if named:
+            person["hasCredential"] = [
+                {"@type": "EducationalOccupationalCredential", "name": name} for name in named]
+    # The visible standard bio, so the description matches the words on the page.
+    description = (site["bio"][0] if site.get("bio") else "") or site.get("person_description") or ""
+    if description:
+        person["description"] = description
     if site["url"] and site["photo"] and (ROOT / site["photo"]).is_file():
         image = {"@type": "ImageObject", "url": site["url"] + "/" + site["photo"]}
         size = image_size(ROOT / site["photo"])
@@ -1279,13 +1286,10 @@ def person_node(site):
         person["alumniOf"] = school
     person["knowsAbout"] = ["investing", "index funds", "options", "corporate finance",
                             "financial planning and analysis"]
+    # sameAs is author profiles only. Article URLs are not profiles, and nothing is invented.
     same = []
     for profile in site.get("profiles") or []:
         url = profile.get("url") or ""
-        if url.startswith("https://") and url not in same:
-            same.append(url)
-    for article in site.get("articles") or []:
-        url = article.get("url") or ""
         if url.startswith("https://") and url not in same:
             same.append(url)
     if same:
@@ -1420,23 +1424,44 @@ def books_html(site, root):
     return "".join(out)
 
 
-def amazon_author_html(site):
-    """The visible 'Books on Amazon' link. The address is the author page in profiles, not a book page."""
-    url = ""
-    for profile in site.get("profiles") or []:
-        candidate = profile.get("url") or ""
-        if re.match(r"^https://www\.amazon\.com/author/[A-Za-z0-9-]+/?$", candidate):
-            url = candidate
-            break
+def profile_links_html(site):
+    """Every author profile already on the site, marked rel=me. No invented URLs."""
     parts = []
-    if url:
-        parts.append(f'<a href="{esc(url)}" target="_blank" rel="me noopener">Books on Amazon</a>')
     for profile in site.get("profiles") or []:
-        candidate = profile.get("url") or ""
-        if candidate.startswith("https://www.goodreads.com/author/"):
-            parts.append(f'<a href="{esc(candidate)}" target="_blank" rel="me noopener">Goodreads</a>')
-            break
-    return " ".join(parts)
+        url = profile.get("url") or ""
+        label = (profile.get("label") or "").strip()
+        if url.startswith("https://") and label:
+            parts.append(f'<a href="{esc(url)}" target="_blank" rel="me noopener">{esc(label)}</a>')
+    return "".join(parts)
+
+
+def amazon_author_html(site):
+    """Profile links under the books and on the About page: LinkedIn, Amazon, Goodreads, Fortune."""
+    return profile_links_html(site)
+
+
+def about_books_html(site, root):
+    """The About page book list: the on-site page, plus the Amazon stores that carry an affiliate tag."""
+    items = []
+    for book in site["books"]:
+        if (book.get("status") or "").strip() or not AMAZON_ID.match(book.get("amazonId") or ""):
+            continue
+        code = book["amazonId"]
+        title = esc(book.get("title", ""))
+        name = f'<a href="{root}{book["url"]}">{title}</a>' if book.get("url") else title
+        stores = []
+        for key, host, label in AMAZON_STORES:
+            tag = site["amazon_tags"].get(key)
+            if not tag:
+                continue
+            stores.append(
+                f'<a href="https://{host}/dp/{code}?tag={tag}" target="_blank" '
+                f'rel="sponsored nofollow noopener">{label.replace("Amazon ", "")}</a>')
+        buy = f'<span class="about-buy">Amazon: {" ".join(stores)}</span>' if stores else ""
+        items.append(f"<li>{name}{buy}</li>")
+    if not items:
+        return ""
+    return '<h3>Books</h3><ul class="about-books">' + "".join(items) + "</ul>"
 
 
 def featured_html(site):
@@ -1510,6 +1535,9 @@ def fill_static(markup, site, root):
     amazon = amazon_author_html(site)
     if amazon:
         markup = prerender(markup, "amazon-author", amazon)
+    about_books = about_books_html(site, root)
+    if about_books:
+        markup = prerender(markup, "about-books", about_books)
     markup = prerender(markup, "book-list", books_html(site, root))
     if site["articles"]:
         markup = prerender(markup, "article-list", article_cards_html(site))
@@ -1579,34 +1607,48 @@ def profile_page_node(site, posts, url, name, page_id):
     return page
 
 
+def website_node(site):
+    """The site name from the site-name decision: "Ashok Paudel, Author".
+
+    The person's name is an alternate name. The home page title and h1 carry
+    "Ashok Paudel" on its own, which is what a search for that name should match.
+    publisher and author point at the one Person.
+    """
+    alts = []
+    for name in (site["name"], "ashokpaudel.com"):
+        if name and name != site["siteName"] and name not in alts:
+            alts.append(name)
+    node = {
+        "@type": "WebSite", "@id": site["url"] + "/#website", "url": site["url"] + "/",
+        "name": site["siteName"], "inLanguage": "en",
+        "publisher": {"@id": person_id(site)}, "author": {"@id": person_id(site)},
+    }
+    if alts:
+        node["alternateName"] = alts
+    return node
+
+
 def home_schema(site, posts):
     """WebSite and ProfilePage for the home page. The Person is mainEntity, defined once."""
     if not site["url"]:
         return ""
     home = site["url"] + "/"
     title = re.search(r"<title>(.*?)</title>", site["home"], re.S)
-    # Google reads this name from the home page. Use the person's name, not siteName:
-    # "Ashok Paudel, Author" reads as a tagline and Google ignores it. siteName stays
-    # the "| Ashok Paudel, Author" suffix on other pages' titles and in og:site_name.
-    website = {"@type": "WebSite", "@id": site["url"] + "/#website", "url": home,
-               "name": site["name"],
-               "alternateName": "ashokpaudel.com",
-               "inLanguage": "en", "publisher": {"@id": person_id(site)}, "author": {"@id": person_id(site)}}
     page = profile_page_node(
         site, posts, home,
         html.unescape(title.group(1).strip()) if title else site["name"],
         site["url"] + "/#webpage")
-    return json_ld({"@context": "https://schema.org", "@graph": [website, page]})
+    return json_ld({"@context": "https://schema.org", "@graph": [website_node(site), page]})
 
 
 def about_schema(site, posts):
-    """ProfilePage for /about/, the page whose subject is the person. Same Person @id."""
+    """ProfilePage for /about/. Same Person @id, and the same WebSite node linked to him."""
     if not site["url"]:
         return ""
     name = site["name"]
     title = f"About {name}" + (f", {site['credentials']}" if site["credentials"] else "")
     page = profile_page_node(site, posts, site["url"] + "/about/", title, site["url"] + "/about/#profile")
-    return json_ld({"@context": "https://schema.org", "@graph": [page]})
+    return json_ld({"@context": "https://schema.org", "@graph": [website_node(site), page]})
 
 
 def render_page(site, path, title, description, main, kind="website", extra_head="", image="", index=True,
@@ -1617,8 +1659,11 @@ def render_page(site, path, title, description, main, kind="website", extra_head
     back to the site root; it is worked out from path unless given (the 404 page is served at any
     address, so it uses "/")."""
     root = root_for(path) if root is None else root
-    social_title = page_title or title
     full_title = f"{title} | {site['siteName']}" if suffix else title
+    social_title = page_title or title
+    # Open Graph and Twitter cards name him even when the short heading does not.
+    if site["name"] not in social_title:
+        social_title = full_title if site["name"] in full_title else f"{social_title} | {site['name']}"
     head = [
         '<meta charset="utf-8">',
         '<meta name="viewport" content="width=device-width, initial-scale=1">',
@@ -1637,6 +1682,13 @@ def render_page(site, path, title, description, main, kind="website", extra_head
         f'<meta property="og:type" content="{kind}">',
         f'<meta property="og:site_name" content="{esc(site["siteName"])}">',
         '<meta property="og:locale" content="en_GB">',
+    ]
+    if kind == "profile":
+        parts = site["name"].split()
+        if len(parts) >= 2:
+            head.append(f'<meta property="profile:first_name" content="{esc(parts[0])}">')
+            head.append(f'<meta property="profile:last_name" content="{esc(parts[-1])}">')
+    head += [
         '<meta name="twitter:card" content="summary">',
         f'<meta name="twitter:title" content="{esc(social_title)}">',
         f'<meta name="twitter:description" content="{esc(description)}">',
@@ -1708,8 +1760,8 @@ def render_post(site, post, posts, newer, older):
 
     crumbs = (f'<nav class="crumbs" aria-label="Breadcrumb"><a href="{root}">Home</a> <span>/</span> '
               f'<a href="{root}blog/">Blog</a> <span>/</span> <a href="{root}blog/{folder}/">{type_label}</a></nav>')
-    photo = (f'<img class="byline-photo" src="{root}{esc(site["photo"])}" width="40" height="40" alt="">'
-             if site["photo"] else "")
+    photo = (f'<img class="byline-photo" src="{root}{esc(site["photo"])}" width="40" height="40" '
+             f'alt="Portrait of {esc(site["name"])}">' if site["photo"] else "")
     author = (f'<a href="{root}about/" rel="author">{esc(site["name"])}</a>'
               + (f', {esc(site["credentials"])}' if site["credentials"] else ""))
     meta = [f'<span>By {author}</span>',
@@ -1770,23 +1822,23 @@ def render_post(site, post, posts, newer, older):
         </p>
       </div>
     </article>{newsletter_block(site)}"""
-    # One Person on the page. The review points at that same @id rather than repeating him.
-    author = person_node(site) if site["url"] else person_ref(site)
-    author_ref = person_ref(site) if site["url"] else author
+    # One Person on the page. The article points at that @id.
+    author_node = person_node(site) if site["url"] else None
+    author_ref = person_ref(site) if author_node else {"@type": "Person", "name": site["name"]}
     article = {
         "@type": "BlogPosting",
         "headline": post["title"], "description": post["summary"],
         "datePublished": post["day"].isoformat(),
         "dateModified": (post["updated"] or post["day"]).isoformat(),
         "inLanguage": "en", "keywords": post["tags"], "articleSection": type_label,
-        "author": author, "publisher": author_ref,
+        "author": author_ref, "publisher": author_ref,
     }
-    graph = [article]
+    graph = ([author_node] if author_node else []) + [article]
     if site["url"]:
         address = site["url"] + "/" + post["url"]
         article.update({"@id": address + "#article", "url": address, "mainEntityOfPage": address,
                         "isPartOf": {"@type": "WebSite", "@id": site["url"] + "/#website",
-                                     "name": site["name"], "url": site["url"] + "/"}})
+                                     "name": site["siteName"], "url": site["url"] + "/"}})
         if post["cover"] or post["image"]:
             article["image"] = site["url"] + "/" + (post["cover"] or post["image"])
     if review:
@@ -1954,7 +2006,7 @@ def editor_showcase(site, posts):
 
 
 def content_page(site, path, title, description, body, current, extra_head="", crumbs=None, image="",
-                 suffix=True):
+                 suffix=True, kind="website"):
     """A page such as Books or About. The text is written in by the build (fill_static) and, for the
     parts that need it (Copy buttons), by main.js."""
     root = root_for(path)
@@ -1965,7 +2017,7 @@ def content_page(site, path, title, description, body, current, extra_head="", c
     scripts = (f'\n    <script>window.SITE_ROOT="{root}";</script>'
                f'\n    <script src="{root}content.js"></script>'
                f'\n    <script src="{root}main.js"></script>')
-    return render_page(site, path, title, description, "\n" + body + scripts, current=current,
+    return render_page(site, path, title, description, "\n" + body + scripts, kind=kind, current=current,
                        extra_head=extra_head, crumbs=crumbs, image=image, suffix=suffix)
 
 
@@ -2056,7 +2108,11 @@ def render_book(site, book, posts):
     if book.get("subtitle"):
         description = f"{book['title']}: {book['subtitle']}. " + description
     description = description[:300]
-    extra = json_ld({"@context": "https://schema.org", **book_schema(site, book)}) if site["url"] else ""
+    extra = ""
+    if site["url"]:
+        # The book points at the one Person @id. The Person node is on the page so the name resolves.
+        extra = json_ld({"@context": "https://schema.org", "@graph": [
+            person_node(site), book_schema(site, book, embed_author=False)]})
     short_series = re.sub(r"^The |\s+series$", "", series_name)
     title = f"{book['title']} by {name}" + (f" ({short_series} {book['series'].split(' · ')[0]})" if in_series else "")
     return path, render_page(site, path, title, description, main, "book", extra, book.get("cover", ""),
@@ -2113,6 +2169,8 @@ def render_home(site, posts):
     name = site["name"]
     titles = book_titles(site)
     published = [b for b in site["books"] if b["url"]]
+    about_title = f"About {name}" + (f", {site['credentials']}" if site["credentials"] else "")
+    about_desc = f"About {name}. {site['bio'][0]}" if site["bio"] else f"About {name}."
     # The Books page lists every book as structured data too; each book's own page repeats its entry.
     books_head = ""
     if site["url"] and published:
@@ -2132,10 +2190,9 @@ def render_home(site, posts):
             bodies["books"], "books/", extra_head=books_head, crumbs=[("Home", ""), ("Books", "books/")],
             image=published[0].get("cover", "") if published else "", suffix=False),
         "about/index.html": content_page(
-            site, "about/index.html", f"About {name}, CPA, MBA",
-            " ".join(site["bio"])[:300] or f"About {name}.",
+            site, "about/index.html", about_title, about_desc,
             bodies["about"], "about/", extra_head=about_schema(site, posts),
-            crumbs=[("Home", ""), (f"About {name}", "about/")], suffix=False),
+            crumbs=[("Home", ""), (f"About {name}", "about/")], suffix=False, kind="profile"),
         "for-editors/index.html": content_page(
             site, "for-editors/index.html", f"For editors: {name}, finance author and commentator",
             f"Recent writing, a short and a longer biography and a headshot of {name}, CPA, MBA, "
@@ -2152,9 +2209,43 @@ def render_home(site, posts):
         extras[path] = markup
     if not site["form_action"]:
         page = re.sub(r'\s*<script src="signup\.js"></script>', "", page)
+    page = fill_static(fill_text(page, site), site, "")
+    if site["bio"]:
+        for attr, key in (("name", "description"), ("property", "og:description"), ("name", "twitter:description")):
+            page = set_meta_content(page, attr, key, site["bio"][0])
+    if site.get("siteName"):
+        page = set_meta_content(page, "property", "og:site_name", site["siteName"])
     if site["url"]:
-        page = page.replace("</head>", f'  <link rel="canonical" href="{esc(site["url"] + "/")}">\n</head>', 1)
-    return fill_static(fill_text(page, site), site, ""), extras
+        page = set_canonical(page, site["url"] + "/")
+    # The landing page does not show the Associates sentence. Pages that carry Amazon
+    # affiliate links keep the copy of this footer taken before this line runs.
+    page = strip_home_affiliate_disclosure(page)
+    return page, extras
+
+
+def set_meta_content(page, attr, name, value):
+    """Replace one meta content attribute. The tag must already be on the page."""
+    pattern = re.compile(rf'(<meta\s+{attr}="{re.escape(name)}"\s+content=")[^"]*(")')
+    return pattern.sub(lambda m: m.group(1) + esc(value) + m.group(2), page, count=1)
+
+
+def set_canonical(page, href):
+    """One canonical link. Replaces a link that is already there."""
+    link = f'<link rel="canonical" href="{esc(href)}">'
+    if re.search(r'<link rel="canonical" href="[^"]*">', page):
+        return re.sub(r'<link rel="canonical" href="[^"]*">', link, page, count=1)
+    return page.replace("</head>", f"  {link}\n</head>", 1)
+
+
+def strip_home_affiliate_disclosure(page):
+    """Remove the Associates sentence from the landing page only."""
+    return re.sub(
+        r'\n?[ \t]*<p class="footer-legal" data-text="affiliate\.disclosure">.*?</p>',
+        "",
+        page,
+        count=1,
+        flags=re.S,
+    )
 
 
 def render_feed(site, posts):

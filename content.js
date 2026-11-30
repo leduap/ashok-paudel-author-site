@@ -30,15 +30,15 @@ const SITE = {
   tagline: "Plain-English books on investing, options and corporate finance.",
 
   // "About" text. Each item is one paragraph.
-  // The first paragraph is the agreed short bio and stays as it is. Never add an
+  // The first paragraph is the standard bio and stays word for word. Never add an
   // employer, a job title or a claim about past projects here or anywhere else on the site.
   bio: [
-    "Ashok Paudel (CPA, MBA) is a finance professional based in Munich, Germany, and the author of books on finance and investing. His commentary has appeared in Fortune and The Himalayan Times.",
+    "Ashok Paudel (CPA, MBA) is a finance professional based in Munich, Germany, and the author of books on finance and investing.",
     "He writes plain-English books on investing, options and corporate finance, including Own the Whole Market, The Wheel Strategy series and Inside FP&A, and reviews books on money and business on this site."
   ],
 
-  // The one-line description in Person structured data. Not a job title.
-  personDescription: "Finance professional based in Munich, Germany; CPA, MBA",
+  // Person structured data uses the standard bio above. Not a job title.
+  personDescription: "Ashok Paudel (CPA, MBA) is a finance professional based in Munich, Germany, and the author of books on finance and investing.",
 
   // Where he is based, as it appears in the bio. City and country only: the structured data
   // uses this as homeLocation and address, and must not add a street or a postcode.
@@ -51,8 +51,9 @@ const SITE = {
 
   // His own public profiles, used for the sameAs list in the structured data.
   // Only profiles that exist and are his. Never add a profile of another person
-  // of the same name. The Amazon address is his Author Central vanity URL.
-  // An article with a url in the articles list below is added to sameAs as well.
+  // of the same name, and never invent a URL (there is no X profile here).
+  // The Amazon address is his Author Central vanity URL.
+  // Articles are not profiles: a url in the articles list is not added to sameAs.
   profiles: [
     { label: "LinkedIn", url: "https://www.linkedin.com/in/paudela" },
     { label: "Amazon", url: "https://www.amazon.com/author/ashokpaudel" },
@@ -282,8 +283,8 @@ const SITE = {
   // The newest article is shown first.
   // While the list is empty the section and its menu link are hidden.
   //
-  // The Fortune article is linked. Its live page was fetched on 22 November 2026 before
-  // the url was filled in. "Featured in Fortune" and sameAs both use this url.
+  // The Fortune article is linked from "Featured in". Its live page was fetched on
+  // 22 November 2026 before the url was filled in. Article URLs are not sameAs profiles.
   articles: [
     {
       title: "Before data centres come, Kathmandu needs a water meter: Regular report of water use to the public is a must",
@@ -305,8 +306,8 @@ const SITE = {
   // photo is the headshot offered for download (use a large, sharp file). Leave "" to hide it.
   editors: {
     intro: "Working on a story about investing, saving or corporate finance? Here is recent writing. I also give comment, usually at short notice.",
-    shortBio: "Ashok Paudel (CPA, MBA) is a finance professional based in Munich, Germany, and the author of books on finance and investing. His commentary has appeared in Fortune and The Himalayan Times.",
-    longBio: "Ashok Paudel (CPA, MBA) is a finance professional based in Munich, Germany, and the author of books on finance and investing. His commentary has appeared in Fortune and The Himalayan Times. His books include Own the Whole Market, Inside FP&A and The Wheel Strategy series, plain-English guides that turn complex finance into steps anyone can use, and he reviews books on money and business at ashokpaudel.com.",
+    shortBio: "Ashok Paudel (CPA, MBA) is a finance professional based in Munich, Germany, and the author of books on finance and investing.",
+    longBio: "Ashok Paudel (CPA, MBA) is a finance professional based in Munich, Germany, and the author of books on finance and investing. His books include Own the Whole Market, Inside FP&A and The Wheel Strategy series, plain-English guides that turn complex finance into steps anyone can use, and he reviews books on money and business at ashokpaudel.com.",
     photo: "assets/author-photo.jpg"
   },
 
