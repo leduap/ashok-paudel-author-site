@@ -1369,8 +1369,12 @@ def buy_buttons(site, book, long=False):
     return out
 
 
-def book_card(site, book, root, heading="h4"):
-    """One card in the Books grid: the same markup main.js builds, plus a link to the book's own page."""
+def book_card(site, book, root, heading="h4", store_links=True):
+    """One card in the Books grid: the same markup main.js builds, plus a link to the book's own page.
+
+    store_links is false on the home page: no Amazon buttons there, only a link to the book's page.
+    The Books page keeps the Buy on Amazon buttons.
+    """
     status = (book.get("status") or "").strip()
     parts = []
     if status:
@@ -1385,11 +1389,13 @@ def book_card(site, book, root, heading="h4"):
         parts.append(f'<p class="subtitle">{esc(book["subtitle"])}</p>')
     if book.get("blurb"):
         parts.append(f'<p class="blurb">{esc(book["blurb"])}</p>')
-    if not status:
+    if not status and store_links:
         buttons = buy_buttons(site, book)
         if buttons:
             parts.append('<div class="buy buy-amazon"><span class="buy-label">Buy on Amazon</span>'
                          + "".join(buttons) + "</div>")
+    elif book.get("url"):
+        parts.append(f'<div class="buy"><a class="button button-small" href="{root}{book["url"]}">View book</a></div>')
     cover = ""
     css = "book no-cover"
     if book.get("cover"):
@@ -1401,7 +1407,7 @@ def book_card(site, book, root, heading="h4"):
     return f'<article class="{css}">{cover}<div class="book-body">{"".join(parts)}</div></article>'
 
 
-def books_html(site, root):
+def books_html(site, root, store_links=True):
     """The Books section: one row per group in content.js, in the order main.js uses."""
     books = site["books"]
     groups = list(site["book_groups"])
@@ -1419,7 +1425,8 @@ def books_html(site, root):
             parts += f'<h3 class="book-group-title">{esc(group["title"])}</h3>'
         if group.get("text"):
             parts += f'<p class="book-group-text">{esc(group["text"])}</p>'
-        parts += f'<div class="{grid}">' + "".join(book_card(site, b, root) for b in members) + "</div>"
+        parts += f'<div class="{grid}">' + "".join(
+            book_card(site, b, root, store_links=store_links) for b in members) + "</div>"
         out.append(f'<div class="book-group">{parts}</div>')
     return "".join(out)
 
@@ -1526,8 +1533,11 @@ def contact_html(site):
     return inquiries, socials
 
 
-def fill_static(markup, site, root):
-    """Write the content main.js would add into the page, so it is there before any script runs."""
+def fill_static(markup, site, root, store_links=True):
+    """Write the content main.js would add into the page, so it is there before any script runs.
+
+    store_links is false for the home page, which must not carry Amazon affiliate links.
+    """
     markup = prerender(markup, "bio", bio_html(site))
     featured = featured_html(site)
     if featured:
@@ -1538,7 +1548,7 @@ def fill_static(markup, site, root):
     about_books = about_books_html(site, root)
     if about_books:
         markup = prerender(markup, "about-books", about_books)
-    markup = prerender(markup, "book-list", books_html(site, root))
+    markup = prerender(markup, "book-list", books_html(site, root, store_links=store_links))
     if site["articles"]:
         markup = prerender(markup, "article-list", article_cards_html(site))
         markup = re.sub(r'(<section id="writing")\s+hidden', r"\1", markup)
@@ -2209,7 +2219,7 @@ def render_home(site, posts):
         extras[path] = markup
     if not site["form_action"]:
         page = re.sub(r'\s*<script src="signup\.js"></script>', "", page)
-    page = fill_static(fill_text(page, site), site, "")
+    page = fill_static(fill_text(page, site), site, "", store_links=False)
     if site["bio"]:
         for attr, key in (("name", "description"), ("property", "og:description"), ("name", "twitter:description")):
             page = set_meta_content(page, attr, key, site["bio"][0])
