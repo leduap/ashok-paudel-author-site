@@ -154,14 +154,17 @@
     var buyButtons = status ? [] : (book.buyLinks || []).map(function (buy) {
       return isRealUrl(buy.url) ? link(buy.label, buy.url, "button button-small") : null;
     }).filter(Boolean);
-    // Amazon buttons, one per store, each carrying the affiliate tag from content.js.
-    var amazonButtons = status ? [] : amazonLinks(book.amazonId, book.title);
-    if (amazonButtons.length) {
-      parts.push(el("div", { className: "buy buy-amazon" },
-        [el("span", { className: "buy-label" }, "Buy on Amazon")].concat(amazonButtons)));
+    // The home page (this file opened directly) has no Amazon buttons. A published book
+    // links to its own page. The built Books page writes the Amazon buttons itself.
+    if (!status && book.amazonId && book.title) {
+      var slug = String(book.title).replace(/&/g, "").replace(/'/g, "").replace(/\u2019/g, "")
+        .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+      parts.push(el("div", { className: "buy" }, [
+        el("a", { href: ROOT + "books/" + slug + "/", className: "button button-small" }, "View book")
+      ]));
     }
     if (buyButtons.length) {
-      parts.push(el("div", { className: amazonButtons.length ? "buy buy-more" : "buy" }, buyButtons));
+      parts.push(el("div", { className: "buy buy-more" }, buyButtons));
     }
     var card = [el("div", { className: "book-body" }, parts)];
     if (book.cover) {

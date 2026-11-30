@@ -95,8 +95,9 @@ const SITE = {
   // amazonId as "" until they exist. Published books have no status line.
   //
   // amazonId is the 10-character Amazon code of the book (the part after /dp/
-  // in its Amazon address). The card then shows "Buy on Amazon" buttons for the
-  // US, UK and German stores, each carrying your affiliate tag from above.
+  // in its Amazon address). On the Books page the card shows "Buy on Amazon"
+  // buttons for the US, UK and German stores, each carrying your affiliate tag
+  // from above. The home page card does not: it links to the book's own page.
   // Each code below was checked on amazon.com, amazon.co.uk and amazon.de (November 2026).
   // Optional: buyLinks, for shops other than Amazon, e.g.
   //   buyLinks: [{ label: "Buy from the publisher", url: "https://..." }]
