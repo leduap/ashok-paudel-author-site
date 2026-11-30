@@ -96,7 +96,14 @@
     var value = lookup(node.getAttribute("data-text"));
     if (typeof value === "string") { node.textContent = value; }
   });
-  if ($("eyebrow")) { $("eyebrow").textContent = [SITE.name, SITE.credentials].filter(Boolean).join(" · "); }
+  var heroName = $("hero-name");
+  if (heroName) {
+    if (SITE.name) { heroName.textContent = SITE.name; }
+    var heroCred = $("hero-cred");
+    if (heroCred) { heroCred.textContent = SITE.credentials ? " · " + SITE.credentials : ""; }
+  } else if ($("eyebrow")) {
+    $("eyebrow").textContent = [SITE.name, SITE.credentials].filter(Boolean).join(" · ");
+  }
   if ($("year")) { $("year").textContent = String(new Date().getFullYear()); }
 
   // Bio and photo. The home page has the hero photo; the About page has its own.
@@ -219,30 +226,47 @@
   }
   if ($("featured-in") && !filled("featured-in")) { $("featured-in").hidden = !outlets.length; }
 
-  // "Books on Amazon" on the home page, the About page and the Books page.
-  // The build writes the link. This copy runs only before a build.
-  var amazonAuthor = ((SITE.profiles || []).filter(function (profile) {
-    return isRealUrl(profile.url) && /^https:\/\/www\.amazon\.com\/author\/[A-Za-z0-9-]+\/?$/.test(profile.url);
-  })[0] || {}).url;
-  var goodreads = ((SITE.profiles || []).filter(function (profile) {
-    return isRealUrl(profile.url) && profile.url.indexOf("https://www.goodreads.com/author/") === 0;
-  })[0] || {}).url;
+  // Author profiles (rel="me") on the home page, the About page and the Books page.
+  // The build writes the links. This copy runs only before a build.
   document.querySelectorAll("#amazon-author").forEach(function (node) {
     if (node.hasAttribute("data-prerendered")) { return; }
-    if (!amazonAuthor && !goodreads) { node.hidden = true; return; }
-    if (amazonAuthor) {
-      var authorLink = link("Books on Amazon", amazonAuthor);
-      authorLink.rel = "me noopener";
-      node.appendChild(authorLink);
-    }
-    if (goodreads) {
-      if (node.childNodes.length) { node.appendChild(document.createTextNode(" ")); }
-      var goodreadsLink = link("Goodreads", goodreads);
-      goodreadsLink.rel = "me noopener";
-      node.appendChild(goodreadsLink);
-    }
+    var profiles = (SITE.profiles || []).filter(function (profile) {
+      return profile.label && isRealUrl(profile.url);
+    });
+    if (!profiles.length) { node.hidden = true; return; }
+    profiles.forEach(function (profile) {
+      var profileLink = link(profile.label, profile.url);
+      profileLink.rel = "me noopener";
+      node.appendChild(profileLink);
+    });
     node.hidden = false;
   });
+
+  // Books on the About page, each with its on-site page and Amazon store links.
+  // The build writes this. This copy runs only before a build.
+  var aboutBooks = $("about-books");
+  if (aboutBooks && !filled("about-books")) {
+    var publishedBooks = (SITE.books || []).filter(function (book) {
+      return book.title && book.amazonId && !String(book.status || "").trim();
+    });
+    if (publishedBooks.length) {
+      var list = el("ul", { className: "about-books" });
+      publishedBooks.forEach(function (book) {
+        var slug = book.title.replace(/&/g, "").replace(/'/g, "").replace(/\u2019/g, "")
+          .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+        var bits = [el("a", { href: ROOT + "books/" + slug + "/" }, book.title)];
+        var stores = amazonLinks(book.amazonId, book.title);
+        if (stores.length) {
+          var buy = el("span", { className: "about-buy" }, ["Amazon: "].concat(stores));
+          bits.push(buy);
+        }
+        list.appendChild(el("li", {}, bits));
+      });
+      aboutBooks.appendChild(el("h3", {}, "Books"));
+      aboutBooks.appendChild(list);
+      aboutBooks.hidden = false;
+    }
+  }
 
   // For editors: the article list is written by the build. This adds the bios, headshot and email.
   var editors = SITE.editors || {};
