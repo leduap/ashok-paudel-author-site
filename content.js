@@ -85,8 +85,7 @@ const SITE = {
     }
   },
 
-  // Titles, covers and descriptions are taken from the Amazon.de listings (November 2026).
-  // Covers were last checked against amazon.com and amazon.de on 15 November 2026.
+  // Titles, subtitles and covers are taken from the amazon.com listings (1 December 2026).
   // Blurbs are shortened from the published descriptions.
   //
   // Optional: status. For a book that is not for sale yet, add the line
@@ -95,10 +94,12 @@ const SITE = {
   // amazonId as "" until they exist. Published books have no status line.
   //
   // amazonId is the 10-character Amazon code of the book (the part after /dp/
-  // in its Amazon address). On the Books page the card shows "Buy on Amazon"
-  // buttons for the US, UK and German stores, each carrying your affiliate tag
-  // from above. The home page card does not: it links to the book's own page.
-  // Each code below was checked on amazon.com, amazon.co.uk and amazon.de (November 2026).
+  // in its Amazon address). It is the code a blog post uses in a ::book line.
+  // Optional kindleId, paperbackId and hardcoverId add a button row for that
+  // format. On the Books page each row shows US, UK and Germany buttons, each
+  // carrying your affiliate tag from above. The home page card does not: it
+  // links to the book's own page.
+  // Each code below was checked on amazon.com on 1 December 2026.
   // Optional: buyLinks, for shops other than Amazon, e.g.
   //   buyLinks: [{ label: "Buy from the publisher", url: "https://..." }]
   //
@@ -112,6 +113,7 @@ const SITE = {
   bookGroups: [
     { id: "wheel", title: "The Wheel Strategy series", text: "Selling options for income, one step at a time. Read them in order." },
     { id: "finance", title: "Investing and corporate finance", text: "" },
+    { id: "guides", title: "Corporate Finance Field Guides", text: "The controller's first quarter, then the questions managers bring. Read them in order." },
     { id: "other", title: "Other books", text: "" }
   ],
 
@@ -124,6 +126,8 @@ const SITE = {
       cover: "assets/the-wheel-strategy.jpg",
       blurb: "The wheel options strategy explained from zero. You do not need to know what an option is. The book walks through the wheel one step at a time, with order tickets, payoff tables and worked examples, including the parts that are easy to get wrong.",
       amazonId: "B0HQPBQVBJ",
+      kindleId: "B0HQP81FV2",
+      paperbackId: "B0HQPBQVBJ",
       topics: "options, investing"
     },
     {
@@ -134,6 +138,8 @@ const SITE = {
       cover: "assets/rolling-repair-and-risk.jpg",
       blurb: "Most wheel trades end quietly. This book is about the ones that do not. A practical guide to rolling, repairing stuck positions and managing risk, for readers who already know how the wheel works.",
       amazonId: "B0HQVRJQ1P",
+      kindleId: "B0GX36QC66",
+      paperbackId: "B0HQVRJQ1P",
       topics: "options, investing"
     },
     {
@@ -144,6 +150,8 @@ const SITE = {
       cover: "assets/leaps-and-the-poor-mans-covered-call.jpg",
       blurb: "A long-dated call, a LEAPS, can stand in for 100 shares at a fraction of the cash. That is the poor man's covered call, and it is a leveraged trade. The book shows the worst case first, then the rules that keep the trade sound, for readers who know the wheel and want to run it with less capital.",
       amazonId: "B0HRRW92Y3",
+      kindleId: "B0HRRW92Y3",
+      paperbackId: "B0HSLK77TD",
       topics: "options, investing"
     },
     {
@@ -154,6 +162,8 @@ const SITE = {
       cover: "assets/cash-secured-puts.jpg",
       blurb: "A cash-secured put is a promise to buy a stock at a price you choose, and you are paid for making it. Book 4 of The Wheel Strategy series shows how to pick the stock, the price and the strike, ladder puts over time and plan for every outcome, with the downside shown in dollars in every example.",
       amazonId: "B0GX32LW9S",
+      kindleId: "B0GX32LW9S",
+      paperbackId: "B0HSLHPWD3",
       topics: "options, investing"
     },
     {
@@ -161,13 +171,16 @@ const SITE = {
       title: "Own the Whole Market",
       subtitle: "A Plain-English Playbook for Building Wealth with Low-Cost Index Funds, from First Paycheck to Financial Freedom",
       cover: "assets/own-the-whole-market.jpg",
-      blurb: "Most people are never taught how money actually grows. This book fixes that in plain English, with real data and worked numbers, and without hype, from your first paycheck to the day your investments can pay for your life.",
+      blurb: "Revised and expanded second edition. Most people are never taught how money actually grows. This book fixes that in plain English, with real data and worked numbers, and without hype, from your first paycheck to the day your investments can pay for your life.",
       amazonId: "B0HRS8HQWT",
+      kindleId: "B0HQNW1GY2",
+      paperbackId: "B0HRS8HQWT",
       topics: "index funds, investing, personal finance"
     },
     {
-      // NOT YET PUBLISHED. The cover is a placeholder and there is no description yet.
-      // When the book is live: point cover at the real cover file, fill in blurb,
+      // NOT YET FOR SALE ON THIS SITE. A paperback page is on Amazon, and the book is
+      // still in review, so it stays "Coming soon" with no amazonId and no buy button.
+      // When it is ready: point cover at the real cover file, fill in blurb,
       // add its amazonId, and delete the status line.
       group: "finance",
       title: "The Own the Whole Market Workbook",
@@ -182,17 +195,42 @@ const SITE = {
       title: "Inside FP&A",
       subtitle: "How Planning, Forecasting and Analysis Really Work in Large Companies",
       cover: "assets/inside-fpa.jpg",
-      blurb: "FP&A is learned on the job, one deadline at a time. Follow one fictional company through a full planning year, from the plan and the forecast call to the board pack, with worked numbers that tie out from chapter to chapter.",
+      blurb: "Second edition. FP&A is learned on the job, one deadline at a time. Follow one fictional company through a full planning year, from the plan and the forecast call to the board pack, with worked numbers that tie out from chapter to chapter.",
       amazonId: "B0HQW1LKZB",
+      kindleId: "B0HQW1LKZB",
+      paperbackId: "B0HRS5M6DQ",
+      topics: "corporate finance, accounting"
+    },
+    {
+      group: "guides",
+      series: "Book 1",
+      title: "Own the Close",
+      subtitle: "The New Controller's Week-by-Week Playbook for the First Quarter",
+      cover: "assets/own-the-close.jpg",
+      blurb: "A week-by-week plan for a controller's first quarter: map the close, reconcile what you inherited, meet the auditors and finish with a 90-day report. The case is a fictional US-listed group with subsidiaries in Germany and the Netherlands. It follows Inside FP&A.",
+      amazonId: "B0HSL7CXJR",
+      kindleId: "B0HSL7CXJR",
+      topics: "corporate finance, accounting"
+    },
+    {
+      group: "guides",
+      series: "Book 2",
+      title: "Think Like a Controller",
+      subtitle: "Finance for Managers Who Are Not in Finance",
+      cover: "assets/think-like-a-controller.jpg",
+      blurb: "The answers to the questions a controller asks, before the meeting: cost centres, contribution margins, allocations, cash and working capital, budgets, variances and KPIs. The case is a fictional US-listed group with a German subsidiary. Every chapter ends with questions to take to the controller.",
+      amazonId: "B0HSLK7K54",
+      kindleId: "B0HSLK7K54",
       topics: "corporate finance, accounting"
     },
     {
       group: "other",
       title: "The Mindful Grid",
-      subtitle: "365 Sudokus & 365 Questions for the Soul",
+      subtitle: "A Year of Puzzles and Reflection: 185 Sudoku and 180 Questions for the Soul",
       cover: "assets/the-mindful-grid.jpg",
-      blurb: "A daily ritual for the mindful thinker: one Sudoku to focus your attention and one open-ended question for reflection, every day for a year. Questions are presented in English, German, Spanish, French and Italian.",
-      amazonId: "B0HQP95S6B",
+      blurb: "A daily ritual for a year: 185 sudoku and 180 questions for reflection, alternating through the days. The puzzles run from easy to expert. The questions are in English, German, Spanish, French and Italian.",
+      amazonId: "B0HRTPNZ38",
+      hardcoverId: "B0HRTPNZ38",
       topics: ""
     }
   ],

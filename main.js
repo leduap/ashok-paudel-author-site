@@ -41,9 +41,10 @@
     { key: "uk", host: "www.amazon.co.uk", label: "UK" },
     { key: "de", host: "www.amazon.de", label: "Germany" }
   ];
-  function amazonLinks(id, title) {
+  function amazonLinks(id, title, edition) {
     var tags = (SITE.affiliate || {}).amazon || {};
     if (!/^[A-Z0-9]{10}$/.test(id || "")) { return []; }
+    var which = edition ? " (" + edition + ")" : "";
     return AMAZON_STORES.filter(function (store) {
       return /^[A-Za-z0-9-]+$/.test(tags[store.key] || "");
     }).map(function (store) {
@@ -53,9 +54,27 @@
       }, store.label);
       a.target = "_blank";
       a.rel = "sponsored nofollow noopener";
-      a.setAttribute("aria-label", "Buy " + title + " on Amazon " + store.label + " (affiliate link, opens in a new tab)");
+      a.setAttribute("aria-label", "Buy " + title + which + " on Amazon " + store.label + " (affiliate link, opens in a new tab)");
       return a;
     });
+  }
+
+  // kindleId, paperbackId and hardcoverId each add a format. amazonId alone is one row.
+  function bookEditions(book) {
+    var named = [];
+    var seen = {};
+    [["kindleId", "Kindle"], ["paperbackId", "Paperback"], ["hardcoverId", "Hardcover"]].forEach(function (pair) {
+      var code = String(book[pair[0]] || "");
+      if (/^[A-Z0-9]{10}$/.test(code) && !seen[code]) {
+        seen[code] = true;
+        named.push({ label: pair[1], id: code });
+      }
+    });
+    if (named.length) { return named; }
+    if (/^[A-Z0-9]{10}$/.test(book.amazonId || "")) {
+      return [{ label: "", id: book.amazonId }];
+    }
+    return [];
   }
 
   // Dates are written YYYY-MM-DD and treated as local dates.
@@ -258,11 +277,11 @@
         var slug = book.title.replace(/&/g, "").replace(/'/g, "").replace(/\u2019/g, "")
           .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
         var bits = [el("a", { href: ROOT + "books/" + slug + "/" }, book.title)];
-        var stores = amazonLinks(book.amazonId, book.title);
-        if (stores.length) {
-          var buy = el("span", { className: "about-buy" }, ["Amazon: "].concat(stores));
-          bits.push(buy);
-        }
+        bookEditions(book).forEach(function (edition) {
+          var stores = amazonLinks(edition.id, book.title, edition.label);
+          if (!stores.length) { return; }
+          bits.push(el("span", { className: "about-buy" }, [(edition.label || "Amazon") + ": "].concat(stores)));
+        });
         list.appendChild(el("li", {}, bits));
       });
       aboutBooks.appendChild(el("h3", {}, "Books"));

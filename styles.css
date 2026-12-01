@@ -439,6 +439,8 @@ nav a:hover { color: var(--green-label); text-decoration: underline; text-decora
 
 /* Affiliate links ---------------------------------------------------------- */
 /* "Buy on Amazon" row on a book card: a small label, then one button per store */
+.buy-stack { margin-top: auto; display: flex; flex-direction: column; gap: 0.45rem; }
+.buy-stack .buy { margin-top: 0; }
 .buy-amazon { align-items: center; gap: 0.4rem; }
 .buy-label {
   flex-basis: 100%; font-family: var(--display); font-weight: 600; font-size: 0.72rem;
