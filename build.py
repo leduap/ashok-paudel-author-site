@@ -141,7 +141,7 @@ def own_card(kind, key):
     """
     site = CTX["site"]
     if kind == "book":
-        item = next((b for b in site["books"] if b.get("amazonId") == key and not b.get("status")), None)
+        item = next((b for b in site["books"] if key in book_asins(b) and not b.get("status")), None)
         if not item:
             CTX["problems"].append(
                 f"'::book {key}' does not match a published book in content.js. Use the amazonId of one of "
@@ -1350,12 +1350,50 @@ def bio_html(site):
     return "".join(f"<p>{esc(paragraph)}</p>" for paragraph in site["bio"])
 
 
-def buy_buttons(site, book, long=False):
-    """The 'Buy on Amazon' buttons of one of Ashok's books: one per store with a tag, as main.js makes them.
-    The text is 'US', 'UK', 'Germany' on a card and 'Amazon US' and so on when long is set."""
-    code = book.get("amazonId", "")
+EDITION_FIELDS = (("kindleId", "Kindle"), ("paperbackId", "Paperback"), ("hardcoverId", "Hardcover"))
+
+
+def book_editions(book):
+    """Live formats as (label, asin), Kindle then paperback then hardcover.
+
+    A book that only has amazonId is one edition with no format label, so its
+    buttons stay the single 'Buy on Amazon' row.
+    """
+    named = []
+    seen = set()
+    for key, label in EDITION_FIELDS:
+        code = (book.get(key) or "").strip()
+        if AMAZON_ID.match(code) and code not in seen:
+            named.append((label, code))
+            seen.add(code)
+    if named:
+        return named
+    code = (book.get("amazonId") or "").strip()
+    if AMAZON_ID.match(code):
+        return [("", code)]
+    return []
+
+
+def book_asins(book):
+    """Every Amazon code on the book, amazonId first, with no duplicates."""
+    codes = []
+    for code in [book.get("amazonId")] + [asin for _, asin in book_editions(book)]:
+        code = (code or "").strip()
+        if AMAZON_ID.match(code) and code not in codes:
+            codes.append(code)
+    return codes
+
+
+def buy_buttons(site, book, long=False, code=None, edition=""):
+    """The store buttons for one format of one of Ashok's books, as main.js makes them.
+
+    The text is 'US', 'UK', 'Germany' on a card and 'Amazon US' and so on when long is set.
+    code defaults to amazonId. edition, when set, is named in the accessible label.
+    """
+    code = (code if code is not None else book.get("amazonId", "")).strip()
     if not AMAZON_ID.match(code):
         return []
+    which = f" ({edition})" if edition else ""
     out = []
     for key, host, label in AMAZON_STORES:
         tag = site["amazon_tags"].get(key)
@@ -1363,10 +1401,25 @@ def buy_buttons(site, book, long=False):
             continue
         text = label if long else label.replace("Amazon ", "")
         out.append(f'<a href="https://{host}/dp/{code}?tag={tag}" class="button button-small" target="_blank" '
-                   f'rel="sponsored nofollow noopener" aria-label="Buy {esc(book.get("title", ""))} on {label} '
-                   f'(affiliate link, opens in a new tab)">{text}'
+                   f'rel="sponsored nofollow noopener" aria-label="Buy {esc(book.get("title", ""))}{esc(which)} '
+                   f'on {label} (affiliate link, opens in a new tab)">{text}'
                    + (' <span aria-hidden="true">↗</span>' if long else "") + "</a>")
     return out
+
+
+def buy_rows_html(site, book, long=False):
+    """One button row per live format. A single unnamed edition keeps the 'Buy on Amazon' label."""
+    rows = []
+    for edition, code in book_editions(book):
+        buttons = buy_buttons(site, book, long=long, code=code, edition=edition)
+        if not buttons:
+            continue
+        label = edition or "Buy on Amazon"
+        rows.append(f'<div class="buy buy-amazon"><span class="buy-label">{esc(label)}</span>'
+                    + "".join(buttons) + "</div>")
+    if not rows:
+        return ""
+    return f'<div class="buy-stack">{"".join(rows)}</div>'
 
 
 def book_card(site, book, root, heading="h4", store_links=True):
@@ -1390,10 +1443,9 @@ def book_card(site, book, root, heading="h4", store_links=True):
     if book.get("blurb"):
         parts.append(f'<p class="blurb">{esc(book["blurb"])}</p>')
     if not status and store_links:
-        buttons = buy_buttons(site, book)
-        if buttons:
-            parts.append('<div class="buy buy-amazon"><span class="buy-label">Buy on Amazon</span>'
-                         + "".join(buttons) + "</div>")
+        rows = buy_rows_html(site, book)
+        if rows:
+            parts.append(rows)
     elif book.get("url"):
         parts.append(f'<div class="buy"><a class="button button-small" href="{root}{book["url"]}">View book</a></div>')
     cover = ""
@@ -1453,19 +1505,22 @@ def about_books_html(site, root):
     for book in site["books"]:
         if (book.get("status") or "").strip() or not AMAZON_ID.match(book.get("amazonId") or ""):
             continue
-        code = book["amazonId"]
         title = esc(book.get("title", ""))
         name = f'<a href="{root}{book["url"]}">{title}</a>' if book.get("url") else title
-        stores = []
-        for key, host, label in AMAZON_STORES:
-            tag = site["amazon_tags"].get(key)
-            if not tag:
-                continue
-            stores.append(
-                f'<a href="https://{host}/dp/{code}?tag={tag}" target="_blank" '
-                f'rel="sponsored nofollow noopener">{label.replace("Amazon ", "")}</a>')
-        buy = f'<span class="about-buy">Amazon: {" ".join(stores)}</span>' if stores else ""
-        items.append(f"<li>{name}{buy}</li>")
+        buys = []
+        for edition, code in book_editions(book):
+            stores = []
+            for key, host, label in AMAZON_STORES:
+                tag = site["amazon_tags"].get(key)
+                if not tag:
+                    continue
+                stores.append(
+                    f'<a href="https://{host}/dp/{code}?tag={tag}" target="_blank" '
+                    f'rel="sponsored nofollow noopener">{label.replace("Amazon ", "")}</a>')
+            if stores:
+                prefix = edition or "Amazon"
+                buys.append(f'<span class="about-buy">{esc(prefix)}: {" ".join(stores)}</span>')
+        items.append(f"<li>{name}{''.join(buys)}</li>")
     if not items:
         return ""
     return '<h3>Books</h3><ul class="about-books">' + "".join(items) + "</ul>"
@@ -1581,8 +1636,27 @@ def book_schema(site, book, embed_author=True):
         "author": person_node(site) if embed_author else person_ref(site),
         "inLanguage": "en",
         "identifier": {"@type": "PropertyValue", "propertyID": "ASIN", "value": book["amazonId"]},
-        "sameAs": f"https://www.amazon.com/dp/{book['amazonId']}",
     }
+    editions = book_editions(book)
+    urls = [f"https://www.amazon.com/dp/{code}" for _, code in editions] or [
+        f"https://www.amazon.com/dp/{book['amazonId']}"]
+    data["sameAs"] = urls[0] if len(urls) == 1 else urls
+    formats = {
+        "Kindle": "https://schema.org/EBook",
+        "Paperback": "https://schema.org/Paperback",
+        "Hardcover": "https://schema.org/Hardcover",
+    }
+    primary = next((label for label, code in editions if code == book["amazonId"]), "")
+    if primary in formats:
+        data["bookFormat"] = formats[primary]
+    extra = [(label, code) for label, code in editions if code != book["amazonId"]]
+    if extra:
+        data["workExample"] = [
+            {"@type": "Book", "bookFormat": formats.get(label, "https://schema.org/Book"),
+             "name": book["title"],
+             "identifier": {"@type": "PropertyValue", "propertyID": "ASIN", "value": code, "name": label},
+             "sameAs": f"https://www.amazon.com/dp/{code}"}
+            for label, code in extra]
     if book.get("subtitle"):
         data["alternativeHeadline"] = book["subtitle"]
     if book.get("blurb"):
@@ -2052,13 +2126,19 @@ def render_book(site, book, posts):
     kicker = f'{esc(book["series"].split(" · ")[0])} of {esc(series_name)}' if in_series else "A book by " + esc(name)
     by = esc(name) + (f", {esc(site['credentials'])}" if site["credentials"] else "")
 
-    buttons = buy_buttons(site, book, long=True)
+    button_rows = []
+    for edition, code in book_editions(book):
+        buttons = buy_buttons(site, book, long=True, code=code, edition=edition)
+        if not buttons:
+            continue
+        label = f'<span class="buy-label">{esc(edition)}</span>' if edition else ""
+        button_rows.append(f'<p class="bookbox-buttons">{label}{" ".join(buttons)}</p>')
     get = ""
-    if buttons:
+    if button_rows:
         get = ('<div class="bookbox-get"><p class="bookbox-get-label">Buy the book '
                '<span class="aff-tag">Affiliate links</span></p>'
-               f'<p class="bookbox-buttons">{" ".join(buttons)}</p>'
-               '<p class="bookbox-small">No prices are shown here because they change. '
+               + "".join(button_rows)
+               + '<p class="bookbox-small">No prices are shown here because they change. '
                'Check the edition and format on the store page before you buy.</p></div>')
     size = image_size(ROOT / book["cover"]) if book.get("cover") and (ROOT / book["cover"]).is_file() else None
     cover = (f'<img class="bookbox-cover" src="{root}{esc(book["cover"])}" alt="Cover of {esc(book["title"])}"'
