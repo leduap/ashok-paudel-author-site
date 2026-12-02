@@ -178,17 +178,14 @@ const SITE = {
       topics: "index funds, investing, personal finance"
     },
     {
-      // NOT YET FOR SALE ON THIS SITE. A paperback page is on Amazon, and the book is
-      // still in review, so it stays "Coming soon" with no amazonId and no buy button.
-      // When it is ready: point cover at the real cover file, fill in blurb,
-      // add its amazonId, and delete the status line.
       group: "finance",
       title: "The Own the Whole Market Workbook",
       subtitle: "Build Your Money System: Worksheets, Trackers and Checklists for Every Stage, from First Paycheck to Financial Freedom",
-      cover: "assets/own-the-whole-market-workbook-placeholder.svg",
-      status: "Coming soon",
-      blurb: "",
-      amazonId: ""
+      cover: "assets/own-the-whole-market-workbook.jpg",
+      blurb: "The companion to Own the Whole Market. One sheet at a time: each worksheet starts with a filled-in example from a fictional household, then a blank copy for your own pay, debts, accounts and goals.",
+      amazonId: "B0HT9SLYZS",
+      paperbackId: "B0HT9SLYZS",
+      topics: "index funds, investing, personal finance"
     },
     {
       group: "finance",
@@ -221,6 +218,7 @@ const SITE = {
       blurb: "The answers to the questions a controller asks, before the meeting: cost centres, contribution margins, allocations, cash and working capital, budgets, variances and KPIs. The case is a fictional US-listed group with a German subsidiary. Every chapter ends with questions to take to the controller.",
       amazonId: "B0HSLK7K54",
       kindleId: "B0HSLK7K54",
+      paperbackId: "B0HT8JYVRP",
       topics: "corporate finance, accounting"
     },
     {
