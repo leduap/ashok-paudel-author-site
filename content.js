@@ -324,6 +324,12 @@ const SITE = {
   // 22 November 2026 before the url was filled in. Article URLs are not sameAs profiles.
   articles: [
     {
+      title: "Nepal's digital ambitions need more than big promises: Every project must have a deadline and a price for failure",
+      outlet: "The Himalayan Times",
+      date: "2026-12-05",
+      url: "https://thehimalayantimes.com/opinion/nepals-digital-ambitions-need-more-than-big-promises-every-project-must-have-a-deadline-and-a-price-for-failure"
+    },
+    {
       title: "Before data centres come, Kathmandu needs a water meter: Regular report of water use to the public is a must",
       outlet: "The Himalayan Times",
       date: "2026-11-24",
