@@ -167,6 +167,17 @@ const SITE = {
       topics: "options, investing"
     },
     {
+      group: "wheel",
+      series: "Book 5",
+      title: "Covered Calls",
+      subtitle: "The Wheel Strategy Playbook for Income from Shares You Already Own",
+      cover: "assets/covered-calls.jpg",
+      blurb: "A covered call is a sale: you sell the upside above a price you choose, and you are paid for it today. Book 5 of The Wheel Strategy series is for investors who already own the shares: strike and expiry, dividends and early assignment, when to roll and when not to sell at all. It assumes you know option basics from Book 1.",
+      amazonId: "B0HV1G6C1J",
+      kindleId: "B0HV1G6C1J",
+      topics: "options, investing"
+    },
+    {
       group: "finance",
       title: "Own the Whole Market",
       subtitle: "A Plain-English Playbook for Building Wealth with Low-Cost Index Funds, from First Paycheck to Financial Freedom",
@@ -207,6 +218,7 @@ const SITE = {
       blurb: "A week-by-week plan for a controller's first quarter: map the close, reconcile what you inherited, meet the auditors and finish with a 90-day report. The case is a fictional US-listed group with subsidiaries in Germany and the Netherlands. It follows Inside FP&A.",
       amazonId: "B0HSL7CXJR",
       kindleId: "B0HSL7CXJR",
+      paperbackId: "B0HV1H1BWS",
       topics: "corporate finance, accounting"
     },
     {
@@ -219,6 +231,18 @@ const SITE = {
       amazonId: "B0HSLK7K54",
       kindleId: "B0HSLK7K54",
       paperbackId: "B0HT8JYVRP",
+      topics: "corporate finance, accounting"
+    },
+    {
+      group: "guides",
+      series: "Book 4",
+      title: "The 13-Week Cash Flow Forecast",
+      subtitle: "A Field Guide for Controllers, Treasurers and Finance Managers",
+      cover: "assets/the-13-week-cash-flow-forecast.jpg",
+      blurb: "This field guide builds the 13-week cash flow forecast the way treasurers, lenders and turnaround teams use it: from the bank, the ledgers, the payroll and tax calendar and the credit facility, one day and one week at a time. Follow Ines, the new North American treasury manager of the company in the Corporate Finance Field Guides, through a tight spring quarter.",
+      amazonId: "B0HV1H9C12",
+      kindleId: "B0HV1H9C12",
+      paperbackId: "B0HV19KX49",
       topics: "corporate finance, accounting"
     },
     {
