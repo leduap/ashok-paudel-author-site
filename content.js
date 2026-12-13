@@ -175,6 +175,7 @@ const SITE = {
       blurb: "A covered call is a sale: you sell the upside above a price you choose, and you are paid for it today. Book 5 of The Wheel Strategy series is for investors who already own the shares: strike and expiry, dividends and early assignment, when to roll and when not to sell at all. It assumes you know option basics from Book 1.",
       amazonId: "B0HV1G6C1J",
       kindleId: "B0HV1G6C1J",
+      paperbackId: "B0HVWQTMRM",
       topics: "options, investing"
     },
     {
@@ -211,7 +212,7 @@ const SITE = {
     },
     {
       group: "guides",
-      series: "Book 1",
+      series: "Book 2",
       title: "Own the Close",
       subtitle: "The New Controller's Week-by-Week Playbook for the First Quarter",
       cover: "assets/own-the-close.jpg",
@@ -223,7 +224,7 @@ const SITE = {
     },
     {
       group: "guides",
-      series: "Book 2",
+      series: "Book 3",
       title: "Think Like a Controller",
       subtitle: "Finance for Managers Who Are Not in Finance",
       cover: "assets/think-like-a-controller.jpg",
