@@ -211,7 +211,7 @@ const SITE = {
     },
     {
       group: "guides",
-      series: "Book 1",
+      series: "Book 2",
       title: "Own the Close",
       subtitle: "The New Controller's Week-by-Week Playbook for the First Quarter",
       cover: "assets/own-the-close.jpg",
@@ -223,7 +223,7 @@ const SITE = {
     },
     {
       group: "guides",
-      series: "Book 2",
+      series: "Book 3",
       title: "Think Like a Controller",
       subtitle: "Finance for Managers Who Are Not in Finance",
       cover: "assets/think-like-a-controller.jpg",
