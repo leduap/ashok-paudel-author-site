@@ -26,19 +26,23 @@ const SITE = {
   headline: "Finance, made simple.",
 
   // The smaller green line under it.
-  // DRAFT written from the book listings. Change it to your own words.
-  tagline: "Plain-English books on investing, options and corporate finance.",
+  // DRAFT. While books are unpublished this line does not mention books for sale.
+  // When books return, restore the earlier tagline from git history.
+  tagline: "Plain-English writing on investing, options and corporate finance.",
 
   // "About" text. Each item is one paragraph.
   // The first paragraph is the standard bio and stays word for word. Never add an
   // employer, a job title or a claim about past projects here or anywhere else on the site.
+  // While books are unpublished, the bio does not list titles or say the books are on this site.
+  // When books return, restore the earlier bio paragraphs from git history.
   bio: [
-    "Ashok Paudel (CPA, MBA) is a finance professional based in Munich, Germany, and the author of books on finance and investing.",
-    "He writes plain-English books on investing, options and corporate finance, including Own the Whole Market, The Wheel Strategy series and Inside FP&A, and reviews books on money and business on this site."
+    "Ashok Paudel (CPA, MBA) is a finance professional based in Munich, Germany.",
+    "He writes about investing, options and corporate finance, and reviews books on money and business on this site."
   ],
 
   // Person structured data uses the standard bio above. Not a job title.
-  personDescription: "Ashok Paudel (CPA, MBA) is a finance professional based in Munich, Germany, and the author of books on finance and investing.",
+  // When books return, restore the earlier Person description from git history.
+  personDescription: "Ashok Paudel (CPA, MBA) is a finance professional based in Munich, Germany.",
 
   // Where he is based, as it appears in the bio. City and country only: the structured data
   // uses this as homeLocation and address, and must not add a street or a postcode.
@@ -84,6 +88,13 @@ const SITE = {
       de: "remotelysca08-21"
     }
   },
+
+  // SWITCHED OFF: every Kindle, paperback and hardcover edition is temporarily
+  // unpublished. While booksShow is false, the Books section, Books menu links,
+  // /books/ pages, buy buttons and ::book cards stay off the site. The catalog
+  // below is kept so the books can return: set booksShow to true, restore the
+  // tagline and bios above, and rebuild.
+  booksShow: false,
 
   // Titles, subtitles and covers are taken from the amazon.com listings (1 December 2026).
   // Blurbs are shortened from the published descriptions.
@@ -374,8 +385,9 @@ const SITE = {
   // photo is the headshot offered for download (use a large, sharp file). Leave "" to hide it.
   editors: {
     intro: "Working on a story about investing, saving or corporate finance? Here is recent writing. I also give comment, usually at short notice.",
-    shortBio: "Ashok Paudel (CPA, MBA) is a finance professional based in Munich, Germany, and the author of books on finance and investing.",
-    longBio: "Ashok Paudel (CPA, MBA) is a finance professional based in Munich, Germany, and the author of books on finance and investing. His books include Own the Whole Market, Inside FP&A and The Wheel Strategy series, plain-English guides that turn complex finance into steps anyone can use, and he reviews books on money and business at ashokpaudel.com.",
+    // When books return, restore the earlier editor bios from git history.
+    shortBio: "Ashok Paudel (CPA, MBA) is a finance professional based in Munich, Germany.",
+    longBio: "Ashok Paudel (CPA, MBA) is a finance professional based in Munich, Germany. He writes about investing, options and corporate finance, and reviews books on money and business at ashokpaudel.com.",
     photo: "assets/author-photo.jpg"
   },
 
@@ -423,10 +435,10 @@ const SITE = {
     // The kinds of request people can send you, shown as short descriptions under the button.
     // Remove one by deleting its line; leave the list empty ([]) to show none.
     inquiries: [
-      { title: "Press and media", text: "Interview requests, quotes and review copies." },
+      { title: "Press and media", text: "Interview requests and quotes." },
       { title: "Speaking engagements", text: "Talks, workshops and panels on investing and corporate finance." },
       { title: "Podcasts and guest articles", text: "Podcast appearances and guest contributions." },
-      { title: "Bulk orders and rights", text: "Bulk and corporate orders, translation and other rights." }
+      // When books return, restore the bulk-orders inquiry and the earlier press wording from git history.
     ]
   }
 };

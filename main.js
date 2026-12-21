@@ -139,8 +139,15 @@
   }
 
   // Books, in rows by group (see bookGroups in content.js). Books without a known group go last.
-  var books = SITE.books || [];
+  // While booksShow is false the catalog stays in content.js but nothing is listed or linked.
+  var books = SITE.booksShow === false ? [] : (SITE.books || []);
   if ($("book-list")) { showSection("books", books.length > 0); }
+  document.querySelectorAll('[data-nav="books"]').forEach(function (navLink) { navLink.hidden = books.length === 0; });
+  var heroActions = document.querySelector(".hero-actions");
+  if (heroActions) {
+    var visibleHero = [].some.call(heroActions.querySelectorAll("a"), function (link) { return !link.hidden; });
+    heroActions.hidden = !visibleHero;
+  }
   var groups = (SITE.bookGroups || []).slice();
   var groupIds = groups.map(function (group) { return group.id; });
   if (books.some(function (book) { return groupIds.indexOf(book.group) < 0; })) {
@@ -268,7 +275,7 @@
   // The build writes this. This copy runs only before a build.
   var aboutBooks = $("about-books");
   if (aboutBooks && !filled("about-books")) {
-    var publishedBooks = (SITE.books || []).filter(function (book) {
+    var publishedBooks = (SITE.booksShow === false ? [] : (SITE.books || [])).filter(function (book) {
       return book.title && book.amazonId && !String(book.status || "").trim();
     });
     if (publishedBooks.length) {

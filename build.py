@@ -11,7 +11,7 @@ What it does:
   * checks each one strictly (fields, dates, cover image, sections, no Amazon links),
   * writes a static HTML page for each one, a blog index with filters
     (all / posts / book reviews / each tag), an RSS feed and a sitemap,
-  * builds the home page (profile and books) and the other pages,
+  * builds the home page (profile, and books while booksShow is not false) and the other pages,
   * copies the home page files (index.html, styles.css, main.js, content.js,
     assets/) alongside.
 
@@ -298,6 +298,10 @@ def blocks(lines):
                 CTX["problems"].append(
                     f"line '{line.strip()}' links a Gumroad template, and Gumroad links are switched off for now. "
                     "Remove the line. (They come back when templates.show is set to true in content.js.)")
+            elif name == "book" and key and not CTX["site"].get("books_on"):
+                # Books are unpublished: leave the card off the page. The line stays in the post
+                # so it comes back when booksShow is set to true in content.js.
+                pass
             elif name in ("book", "template") and key:
                 out.append(own_card(name, key))
             else:
@@ -455,9 +459,13 @@ def structure(body, kind, bad):
 
     intro, parts = split_at_headings(lines, {1, 2})
     sections, used, order = [], set(), []
+    books_on = (CTX["site"] or {}).get("books_on", True)
     for title, content in parts:
         title_html = inline(title)
         label = plain(title_html).strip()
+        # While his own books are unpublished, drop the "From the author" cards that promote them.
+        if not books_on and label.lower() == "from the author":
+            continue
         name = SECTION_KINDS.get(re.sub(r"\s+", " ", label).lower().rstrip(":"), "")
         if name:
             if name in order:
@@ -938,6 +946,9 @@ def load_site():
         "photo": content_string(content, "photo") or "",
         "book_groups": content_items(content, "bookGroups"),
         "books": content_items(content, "books"),
+        # One switch for every book: listings, /books/ pages, buy buttons and ::book cards.
+        # Missing or true keeps the books on the site; false hides them and keeps the catalog.
+        "books_on": not bool(re.search(r"^\s*booksShow\s*:\s*false\b", content, re.M)),
         "templates": content_items(content, "items"),
         # One switch for everything Gumroad: the home page section and links from posts.
         "templates_on": bool(re.search(r"^\s*templates\s*:\s*\{[^{}\[\]]*?\bshow\s*:\s*true\b", content, re.M)),
@@ -963,6 +974,10 @@ def load_site():
     if not re.match(r"^[^\s@]+@[^\s@]+\.[^\s@]+$", site["contact_email"]):
         site["contact_email"] = ""
     # Every published book (one with an Amazon code and no "Coming soon" status) gets its own page.
+    # While booksShow is false the catalog is kept in content.js but treated as empty on the site.
+    if not site["books_on"]:
+        site["books"] = []
+        site["book_groups"] = []
     seen = set()
     for book in site["books"]:
         book["url"] = ""
@@ -1030,6 +1045,16 @@ def fill_text(markup, site):
     # "For editors" links: shown once the editors block in content.js has any text.
     if site.get("editors_on"):
         markup = re.sub(r'(<a[^>]*data-nav="editors"[^>]*?) hidden(?=[ >])', r"\1", markup)
+    # Books links: shown while booksShow is not false, otherwise removed from the page altogether.
+    if site.get("books_on"):
+        markup = re.sub(r'(<a[^>]*data-nav="books"[^>]*?) hidden(?=[ >])', r"\1", markup)
+    else:
+        markup = re.sub(r'\s*<a\b[^>]*data-nav="books"[^>]*>.*?</a>', "", markup, flags=re.S)
+        # Templates lived on the Books page. With that page gone, drop those menu links too.
+        markup = re.sub(r'\s*<a\b[^>]*data-nav="templates"[^>]*>.*?</a>', "", markup, flags=re.S)
+        markup = re.sub(r'(<p class="hero-actions">)\s*(</p>)', r"\1\2", markup)
+        if not re.search(r'<p class="hero-actions">\s*<a\b', markup):
+            markup = re.sub(r'\s*<p class="hero-actions">\s*</p>', "", markup)
     return markup
 
 
@@ -1901,7 +1926,7 @@ def render_post(site, post, posts, newer, older):
         </div>
         <ul class="tag-list" aria-label="Tags">{tags}</ul>{related}{nav}
         <p class="post-cta">
-          <a class="button" href="{root}books/">See the books by {esc(site["name"])}</a>
+          {f'<a class="button" href="{root}books/">See the books by {esc(site["name"])}</a>' if site.get("books_on") else ""}
           <a class="button button-quiet" href="{root}blog/">All posts and reviews</a>
         </p>
       </div>
@@ -2219,15 +2244,16 @@ def render_not_found(site):
         <p class="page-lede">There is no page at this address. It may have moved, or the link may have a typo.</p>
         <p class="post-cta">
           <a class="button" href="/">Home</a>
-          <a class="button button-quiet" href="/books/">Books by {esc(site["name"])}</a>
+          {f'<a class="button button-quiet" href="/books/">Books by {esc(site["name"])}</a>' if site.get("books_on") else ""}
           <a class="button button-quiet" href="/blog/reviews/">Book reviews</a>
           <a class="button button-quiet" href="/blog/opinion/">Opinion</a>
         </p>
       </div>
     </header>"""
+    elsewhere = "the books or the blog" if site.get("books_on") else "the blog"
     return render_page(site, "404.html", "Page not found",
-                       f"There is no page at this address on {site['name']}'s site. Try the home page, "
-                       "the books or the blog.", main, index=False, root="/")
+                       f"There is no page at this address on {site['name']}'s site. Try the home page or "
+                       f"{elsewhere}.", main, index=False, root="/")
 
 
 def render_home(site, posts):
@@ -2252,33 +2278,20 @@ def render_home(site, posts):
         if not found:
             raise BuildError([f"index.html: the markers <!-- PAGE:{name} --> and <!-- /PAGE:{name} --> are missing"])
         bodies[name] = found.group(1).strip()
-    # Books stay on the home page. About, For editors and Contact do not.
+    # Books stay on the home page while they are published. About, For editors and Contact do not.
     for name in ("about", "editors", "contact"):
         page = re.sub(rf"<!-- PAGE:{name} -->.*?<!-- /PAGE:{name} -->", "", page, flags=re.S)
-    page = page.replace("<!-- PAGE:books -->", "").replace("<!-- /PAGE:books -->", "")
+    if site.get("books_on"):
+        page = page.replace("<!-- PAGE:books -->", "").replace("<!-- /PAGE:books -->", "")
+    else:
+        page = re.sub(r"<!-- PAGE:books -->.*?<!-- /PAGE:books -->", "", page, flags=re.S)
+        page = re.sub(r"\n[ \t]*<!-- Books stay on the home page.*?-->\n", "\n", page, flags=re.S)
     name = site["name"]
     titles = book_titles(site)
     published = [b for b in site["books"] if b["url"]]
     about_title = f"About {name}" + (f", {site['credentials']}" if site["credentials"] else "")
     about_desc = f"About {name}. {site['bio'][0]}" if site["bio"] else f"About {name}."
-    # The Books page lists every book as structured data too; each book's own page repeats its entry.
-    books_head = ""
-    if site["url"] and published:
-        books_head = json_ld({"@context": "https://schema.org", "@graph": [
-            person_node(site),
-            {"@type": "CollectionPage", "@id": site["url"] + "/books/#webpage", "url": site["url"] + "/books/",
-             "name": f"Books by {name}", "isPartOf": {"@id": site["url"] + "/#website"},
-             "about": {"@id": person_id(site)},
-             "mainEntity": {"@type": "ItemList", "itemListElement": [
-                 {"@type": "ListItem", "position": n, "item": book_schema(site, b, embed_author=False)}
-                 for n, b in enumerate(published, start=1)]}}]})
     extras = {
-        "books/index.html": content_page(
-            site, "books/index.html", f"Books by {name}: investing, options and corporate finance",
-            f"The books of {name}, CPA, MBA: {titles}. Plain-English guides to index funds, options "
-            "and corporate finance, each with a page of its own.",
-            bodies["books"], "books/", extra_head=books_head, crumbs=[("Home", ""), ("Books", "books/")],
-            image=published[0].get("cover", "") if published else "", suffix=False),
         "about/index.html": content_page(
             site, "about/index.html", about_title, about_desc,
             bodies["about"], "about/", extra_head=about_schema(site, posts),
@@ -2291,12 +2304,32 @@ def render_home(site, posts):
             suffix=False),
         "contact/index.html": content_page(
             site, "contact/index.html", f"Contact {name}",
-            f"Email {name} about press and media, speaking, podcasts, guest articles, bulk orders and rights.",
+            (f"Email {name} about press and media, speaking, podcasts, guest articles, bulk orders and rights."
+             if site.get("books_on") else
+             f"Email {name} about press and media, speaking, podcasts and guest articles."),
             bodies["contact"], "contact/", crumbs=[("Home", ""), ("Contact", "contact/")], suffix=False),
     }
-    for book in published:
-        path, markup = render_book(site, book, posts)
-        extras[path] = markup
+    if site.get("books_on"):
+        # The Books page lists every book as structured data too; each book's own page repeats its entry.
+        books_head = ""
+        if site["url"] and published:
+            books_head = json_ld({"@context": "https://schema.org", "@graph": [
+                person_node(site),
+                {"@type": "CollectionPage", "@id": site["url"] + "/books/#webpage", "url": site["url"] + "/books/",
+                 "name": f"Books by {name}", "isPartOf": {"@id": site["url"] + "/#website"},
+                 "about": {"@id": person_id(site)},
+                 "mainEntity": {"@type": "ItemList", "itemListElement": [
+                     {"@type": "ListItem", "position": n, "item": book_schema(site, b, embed_author=False)}
+                     for n, b in enumerate(published, start=1)]}}]})
+        extras["books/index.html"] = content_page(
+            site, "books/index.html", f"Books by {name}: investing, options and corporate finance",
+            f"The books of {name}, CPA, MBA: {titles}. Plain-English guides to index funds, options "
+            "and corporate finance, each with a page of its own.",
+            bodies["books"], "books/", extra_head=books_head, crumbs=[("Home", ""), ("Books", "books/")],
+            image=published[0].get("cover", "") if published else "", suffix=False)
+        for book in published:
+            path, markup = render_book(site, book, posts)
+            extras[path] = markup
     if not site["form_action"]:
         page = re.sub(r'\s*<script src="signup\.js"></script>', "", page)
     page = fill_static(fill_text(page, site), site, "", store_links=False)
@@ -2405,8 +2438,17 @@ def build():
     if OUT.exists():
         shutil.rmtree(OUT)
     OUT.mkdir()
-    for name in ("styles.css", "main.js", "content.js", "signup.js"):
+    for name in ("styles.css", "main.js", "signup.js"):
         shutil.copy2(ROOT / name, OUT / name)
+    # The published content.js keeps the rest of the site text. While books are unpublished
+    # the catalog is emptied in the copy so the live file does not list titles or Amazon codes.
+    content_out = (ROOT / "content.js").read_text(encoding="utf-8")
+    if not site["books_on"]:
+        content_out = re.sub(r"(^\s*books\s*:\s*\[).*?(^\s*\])", r"\1\2", content_out,
+                             count=1, flags=re.S | re.M)
+        content_out = re.sub(r"(^\s*bookGroups\s*:\s*\[).*?(^\s*\])", r"\1\2", content_out,
+                             count=1, flags=re.S | re.M)
+    (OUT / "content.js").write_text(content_out, encoding="utf-8")
     if (ROOT / "assets").is_dir():
         shutil.copytree(ROOT / "assets", OUT / "assets", ignore=shutil.ignore_patterns(".*"))
     # Browsers and search engines also ask for /favicon.ico at the root, whatever the pages say.
